@@ -112,7 +112,7 @@ export default function Navbar() {
                           <LayoutDashboard className="w-4 h-4" />
                           Dashboard
                         </Link>
-                        {user.role === 'admin' && (
+                        {String(user.role).toUpperCase() === 'ADMIN' && (
                           <Link
                             href="/admin"
                             className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-navy-50 hover:text-navy-800 transition-colors"
@@ -208,7 +208,7 @@ export default function Navbar() {
                 <LayoutDashboard className="w-4 h-4" />
                 Dashboard
               </Link>
-              {user.role === 'admin' && (
+              {String(user.role).toUpperCase() === 'ADMIN' && (
                 <Link
                   href="/admin"
                   className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 rounded-lg"

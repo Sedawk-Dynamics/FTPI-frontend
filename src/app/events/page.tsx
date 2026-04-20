@@ -10,7 +10,7 @@ import Spinner from '@/components/ui/Spinner';
 import api from '@/lib/api';
 import { Event } from '@/types';
 import { formatDate } from '@/lib/utils';
-import { Calendar, MapPin, Clock, ExternalLink, CalendarDays, Star, Users } from 'lucide-react';
+import { Calendar, MapPin, Clock, CalendarDays, Star, Users } from 'lucide-react';
 
 const fallbackImages = [
   'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop&q=80',
@@ -28,8 +28,8 @@ export default function EventsPage() {
   useEffect(() => {
     const fetchEvents = async () => {
       try {
-        const res = await api.get('/events');
-        setEvents(res.data.data || []);
+        const res = await api.get('/events/public?limit=50');
+        setEvents(res.data.data?.events || []);
       } catch {
         setEvents([]);
       } finally {
@@ -123,13 +123,13 @@ export default function EventsPage() {
                       {/* Date badge overlay */}
                       <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm rounded-xl p-2.5 text-center shadow-lg min-w-[60px]">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-navy-500 block">
-                          {event.startDate ? formatDate(event.startDate, 'MMM') : 'TBD'}
+                          {event.date ? formatDate(event.date, 'MMM') : 'TBD'}
                         </span>
                         <span className="text-2xl font-bold text-navy-900 block leading-none">
-                          {event.startDate ? formatDate(event.startDate, 'dd') : '--'}
+                          {event.date ? formatDate(event.date, 'dd') : '--'}
                         </span>
                         <span className="text-[10px] text-gray-500">
-                          {event.startDate ? formatDate(event.startDate, 'yyyy') : ''}
+                          {event.date ? formatDate(event.date, 'yyyy') : ''}
                         </span>
                       </div>
                     </div>
@@ -144,20 +144,10 @@ export default function EventsPage() {
                         </span>
                         <span className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-lg">
                           <Clock className="w-4 h-4 text-navy-500" />
-                          {event.startDate ? formatDate(event.startDate, 'dd MMM yyyy') : 'TBD'}
-                          {event.endDate && ` - ${formatDate(event.endDate, 'dd MMM yyyy')}`}
+                          {event.date ? formatDate(event.date, 'dd MMM yyyy') : 'TBD'}
                         </span>
                       </div>
                     </div>
-                    {event.registrationUrl && (
-                      <div className="shrink-0 flex items-center p-6 pt-0 md:pt-6">
-                        <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer">
-                          <Button variant="secondary" size="sm" className="group-hover:bg-navy-800 group-hover:text-white transition-colors">
-                            Register <ExternalLink className="w-4 h-4 ml-1" />
-                          </Button>
-                        </a>
-                      </div>
-                    )}
                   </div>
                 </div>
               ))}

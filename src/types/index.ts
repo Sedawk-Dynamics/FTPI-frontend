@@ -1,11 +1,13 @@
 export interface User {
   id: string;
   email: string;
-  role: 'user' | 'admin';
+  role: 'USER' | 'ADMIN' | 'user' | 'admin';
   isActive: boolean;
+  lastLoginAt?: string;
   createdAt: string;
   updatedAt: string;
   profile?: Profile;
+  memberships?: Membership[];
 }
 
 export interface Profile {
@@ -26,6 +28,10 @@ export interface Profile {
   profession: string;
   practiceArea: string;
   gstNumber: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  aadharDocUrl?: string;
+  panDocUrl?: string;
   photoUrl?: string;
 }
 
@@ -34,16 +40,18 @@ export interface Membership {
   userId: string;
   user?: User;
   membershipId: string;
-  type: 'YEARLY';
+  type: 'YEARLY' | string;
   status: MembershipStatus;
   appliedAt: string;
   approvedAt?: string;
   rejectedAt?: string;
   rejectionReason?: string;
+  adminNote?: string;
   expiresAt?: string;
-  aadharUrl: string;
-  panUrl: string;
-  photoUrl: string;
+  certificateUrl?: string;
+  aadharUrl?: string;
+  panUrl?: string;
+  photoUrl?: string;
   payment?: Payment;
   createdAt: string;
   updatedAt: string;
@@ -54,26 +62,41 @@ export type MembershipStatus = 'PENDING' | 'PROCESSING' | 'APPROVED' | 'REJECTED
 export interface Payment {
   id: string;
   membershipId: string;
+  userId?: string;
+  user?: User;
+  membership?: Membership;
   amount: number;
   currency: string;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  method: string;
+  status: PaymentStatus | 'pending' | 'completed' | 'failed' | 'refunded';
+  method?: string;
+  paymentMethod?: string;
   transactionId?: string;
   paidAt?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
+
+export interface ActivityLog {
+  id: string;
+  actorId?: string;
+  actor?: { email: string; role: string };
+  action: string;
+  entity: string;
+  entityId?: string;
+  details?: string;
+  ipAddress?: string;
   createdAt: string;
 }
 
 export interface News {
   id: string;
   title: string;
-  slug: string;
   content: string;
-  excerpt: string;
   imageUrl?: string;
   isPublished: boolean;
   publishedAt?: string;
-  authorId: string;
-  author?: User;
   createdAt: string;
   updatedAt: string;
 }
@@ -82,12 +105,10 @@ export interface Event {
   id: string;
   title: string;
   description: string;
-  venue: string;
-  startDate: string;
-  endDate: string;
+  date: string;
+  venue?: string;
   imageUrl?: string;
   isPublished: boolean;
-  registrationUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

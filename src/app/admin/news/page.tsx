@@ -9,7 +9,11 @@ import api from '@/lib/api';
 import { News } from '@/types';
 import { formatDate } from '@/lib/utils';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, Trash2, Eye, EyeOff, Newspaper } from 'lucide-react';
+import {
+  Plus, Pencil, Trash2, Eye, EyeOff, Newspaper, ImageIcon, Upload,
+} from 'lucide-react';
+
+const API_ORIGIN = 'http://localhost:5000';
 
 export default function AdminNewsPage() {
   const [newsList, setNewsList] = useState<News[]>([]);
@@ -17,19 +21,21 @@ export default function AdminNewsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingNews, setEditingNews] = useState<News | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<News | null>(null);
 
   const [form, setForm] = useState({
     title: '',
     content: '',
-    excerpt: '',
     isPublished: true,
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const fetchNews = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/admin/news');
-      setNewsList(res.data.data || []);
+      const res = await api.get('/admin/news?limit=50');
+      setNewsList(res.data.data?.news || []);
     } catch {
       setNewsList([]);
     } finally {
@@ -41,9 +47,15 @@ export default function AdminNewsPage() {
     fetchNews();
   }, [fetchNews]);
 
+  const resetForm = () => {
+    setForm({ title: '', content: '', isPublished: true });
+    setImageFile(null);
+    setImagePreview(null);
+  };
+
   const openCreateModal = () => {
     setEditingNews(null);
-    setForm({ title: '', content: '', excerpt: '', isPublished: true });
+    resetForm();
     setModalOpen(true);
   };
 
@@ -52,10 +64,20 @@ export default function AdminNewsPage() {
     setForm({
       title: news.title,
       content: news.content,
-      excerpt: news.excerpt,
       isPublished: news.isPublished,
     });
+    setImageFile(null);
+    setImagePreview(news.imageUrl ? `${API_ORIGIN}${news.imageUrl}` : null);
     setModalOpen(true);
+  };
+
+  const handleImage = (file: File | null) => {
+    setImageFile(file);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => setImagePreview(e.target?.result as string);
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = async () => {
@@ -65,36 +87,52 @@ export default function AdminNewsPage() {
     }
     setSaving(true);
     try {
+      const fd = new FormData();
+      fd.append('title', form.title);
+      fd.append('content', form.content);
+      fd.append('isPublished', String(form.isPublished));
+      if (imageFile) fd.append('newsImage', imageFile);
+
+      const config = { headers: { 'Content-Type': 'multipart/form-data' } };
       if (editingNews) {
-        await api.put(`/admin/news/${editingNews.id}`, form);
-        toast.success('News updated successfully');
+        await api.put(`/admin/news/${editingNews.id}`, fd, config);
+        toast.success('News updated');
       } else {
-        await api.post('/admin/news', form);
-        toast.success('News created successfully');
+        await api.post('/admin/news', fd, config);
+        toast.success('News created');
       }
       setModalOpen(false);
       fetchNews();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to save news');
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      toast.error(err.response?.data?.message || 'Failed to save news');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this news article?')) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
     try {
-      await api.delete(`/admin/news/${id}`);
+      await api.delete(`/admin/news/${deleteTarget.id}`);
       toast.success('News deleted');
+      setDeleteTarget(null);
       fetchNews();
     } catch {
       toast.error('Failed to delete');
+    } finally {
+      setSaving(false);
     }
   };
 
   const togglePublish = async (news: News) => {
     try {
-      await api.put(`/admin/news/${news.id}`, { isPublished: !news.isPublished });
+      const fd = new FormData();
+      fd.append('isPublished', String(!news.isPublished));
+      await api.put(`/admin/news/${news.id}`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       toast.success(news.isPublished ? 'News unpublished' : 'News published');
       fetchNews();
     } catch {
@@ -104,10 +142,10 @@ export default function AdminNewsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">News Management</h1>
-          <p className="text-gray-500 mt-1">Create and manage news articles.</p>
+          <p className="text-gray-500 mt-1">Create and manage news articles · {newsList.length} total</p>
         </div>
         <Button onClick={openCreateModal}>
           <Plus className="w-4 h-4 mr-2" />
@@ -126,12 +164,24 @@ export default function AdminNewsPage() {
           </Button>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-4">
           {newsList.map((news) => (
             <Card key={news.id} hover>
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-start gap-4">
+                {news.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`${API_ORIGIN}${news.imageUrl}`}
+                    alt={news.title}
+                    className="w-32 h-24 object-cover rounded-lg shrink-0"
+                  />
+                ) : (
+                  <div className="w-32 h-24 bg-gray-100 rounded-lg shrink-0 flex items-center justify-center">
+                    <ImageIcon className="w-8 h-8 text-gray-300" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className="font-semibold text-navy-900">{news.title}</h3>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                       news.isPublished ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
@@ -139,10 +189,10 @@ export default function AdminNewsPage() {
                       {news.isPublished ? 'Published' : 'Draft'}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600 line-clamp-2 mb-2">{news.excerpt || news.content}</p>
+                  <p className="text-sm text-gray-600 line-clamp-2 mb-2">{news.content}</p>
                   <p className="text-xs text-gray-400">
-                    Created: {formatDate(news.createdAt)}
-                    {news.publishedAt && ` | Published: ${formatDate(news.publishedAt)}`}
+                    Created {formatDate(news.createdAt)}
+                    {news.publishedAt && ` · Published ${formatDate(news.publishedAt)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -161,7 +211,7 @@ export default function AdminNewsPage() {
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => handleDelete(news.id)}
+                    onClick={() => setDeleteTarget(news)}
                     className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     title="Delete"
                   >
@@ -183,7 +233,7 @@ export default function AdminNewsPage() {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
             <input
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -192,16 +242,7 @@ export default function AdminNewsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Excerpt</label>
-            <input
-              value={form.excerpt}
-              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-              className="input-base"
-              placeholder="Brief summary"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Content *</label>
             <textarea
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
@@ -209,6 +250,36 @@ export default function AdminNewsPage() {
               rows={8}
               placeholder="Full article content..."
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Featured Image {editingNews?.imageUrl && <span className="text-xs text-gray-400">(leave blank to keep current)</span>}
+            </label>
+            {imagePreview ? (
+              <div className="relative inline-block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imagePreview} alt="preview" className="w-48 h-32 object-cover rounded-lg border" />
+                <button
+                  onClick={() => { setImageFile(null); setImagePreview(null); }}
+                  className="absolute top-1 right-1 bg-red-600 text-white rounded-full w-6 h-6 text-xs"
+                >
+                  ×
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
+                <div className="text-center">
+                  <Upload className="w-6 h-6 text-gray-400 mx-auto mb-1" />
+                  <span className="text-sm text-gray-500">Click to upload image</span>
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImage(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -226,6 +297,19 @@ export default function AdminNewsPage() {
             <Button onClick={handleSubmit} loading={saving}>
               {editingNews ? 'Update' : 'Create'} Article
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete confirm */}
+      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Delete Article">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Delete <strong>{deleteTarget?.title}</strong>? This cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="danger" onClick={handleDelete} loading={saving}>Delete</Button>
           </div>
         </div>
       </Modal>

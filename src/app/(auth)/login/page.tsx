@@ -29,9 +29,10 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginForm) => {
     setLoading(true);
     try {
-      await login(data);
+      const result = await login(data);
+      const role = String(result?.user?.role || '').toUpperCase();
       toast.success('Welcome back!');
-      router.push('/dashboard');
+      router.push(role === 'ADMIN' ? '/admin' : '/dashboard');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Invalid email or password');
     } finally {

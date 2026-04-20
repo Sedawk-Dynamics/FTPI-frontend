@@ -11,11 +11,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  const isAdmin = user && String(user.role).toUpperCase() === 'ADMIN';
+
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'admin')) {
+    if (!loading && !isAdmin) {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [isAdmin, loading, router]);
 
   if (loading) {
     return (
@@ -25,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!user || user.role !== 'admin') return null;
+  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen bg-gray-50">

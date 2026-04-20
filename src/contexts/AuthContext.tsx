@@ -8,8 +8,8 @@ import Cookies from 'js-cookie';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (credentials: LoginCredentials) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
+  login: (credentials: LoginCredentials) => Promise<{ user: User }>;
+  register: (data: RegisterData) => Promise<{ user: User }>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -41,11 +41,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (credentials: LoginCredentials) => {
     const { user: userData } = await loginUser(credentials);
     setUser(userData);
+    return { user: userData };
   };
 
   const register = async (data: RegisterData) => {
     const { user: userData } = await registerUser(data);
     setUser(userData);
+    return { user: userData };
   };
 
   const logout = () => {
