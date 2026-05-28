@@ -5,7 +5,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Spinner from '@/components/ui/Spinner';
-import api from '@/lib/api';
+import api, { API_ORIGIN } from '@/lib/api';
 import { Event } from '@/types';
 import { formatDate } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -13,8 +13,6 @@ import {
   Plus, Pencil, Trash2, Eye, EyeOff, Calendar, MapPin, Clock,
   ImageIcon, Upload,
 } from 'lucide-react';
-
-const API_ORIGIN = 'http://localhost:5000';
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<Event[]>([]);

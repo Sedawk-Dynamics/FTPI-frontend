@@ -7,7 +7,7 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Spinner from '@/components/ui/Spinner';
-import api from '@/lib/api';
+import api, { API_ORIGIN } from '@/lib/api';
 import { Membership } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -235,7 +235,7 @@ export default function AdminMembershipDetailPage() {
         )}
         {membership.certificateUrl && (
           <a
-            href={`http://localhost:5000${membership.certificateUrl}`}
+            href={`${API_ORIGIN}${membership.certificateUrl}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 border-2 border-navy-800 text-navy-800 hover:bg-navy-50 px-5 py-2.5 text-sm"
@@ -329,7 +329,7 @@ export default function AdminMembershipDetailPage() {
                   <div className="h-40 bg-gray-100 flex items-center justify-center">
                     {doc.url.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`http://localhost:5000${doc.url}`} alt={doc.label} className="h-full w-full object-cover" />
+                      <img src={`${API_ORIGIN}${doc.url}`} alt={doc.label} className="h-full w-full object-cover" />
                     ) : (
                       <FileText className="w-12 h-12 text-gray-400" />
                     )}
@@ -337,7 +337,7 @@ export default function AdminMembershipDetailPage() {
                   <div className="p-3 text-center">
                     <p className="text-sm font-medium text-gray-700">{doc.label}</p>
                     <a
-                      href={`http://localhost:5000${doc.url}`}
+                      href={`${API_ORIGIN}${doc.url}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-xs text-navy-700 hover:underline"
